@@ -1,5 +1,6 @@
 import { ArrowTopRightOnSquareIcon } from '@heroicons/react/24/solid';
 import Link from 'next/link';
+import Contributions from './ui/contributions';
 import Experience from './ui/experience';
 import Project from './ui/project';
 
@@ -81,6 +82,7 @@ export default function Page() {
               about the latest advances in human longevity.
             </p>
           </section>
+          <Contributions />
           <section className="mb-12" aria-label="Work experience">
             <h2 className="my-8 text-sm font-bold uppercase tracking-widest text-slate-100">
               EXPERIENCE
