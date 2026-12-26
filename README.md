@@ -4,7 +4,7 @@ Built using React, Next.js and Typescript.
 
 ### GitHub contribution graph
 
-The graph reads from GitHub's GraphQL API and refreshes hourly. Set `GITHUB_TOKEN`
-in `.env.local` and in the Vercel project's environment variables. Use a classic
-token with only the `read:user` scope; without that scope, some private or internal
-contributions may be missing from the total. Without a token, the section is hidden.
+The graph reads the daily counts on the public GitHub profile and refreshes hourly.
+It needs no token. Private work is included only while "Include private
+contributions on my profile" is turned on in GitHub. The page it reads isn't an
+official API, so if its format changes, the section is hidden.
