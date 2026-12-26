@@ -19,8 +19,9 @@ export function getScale(weeks: ContributionCalendar['weeks']): Scale {
 
   return {
     max: counts[counts.length - 1] ?? 0,
+    // Nearest rank: the smallest count that covers this share of the days.
     quartiles: [0.25, 0.5, 0.75].map(
-      (q) => counts[Math.floor(q * counts.length)] ?? 0,
+      (q) => counts[Math.ceil(q * counts.length) - 1] ?? 0,
     ),
   };
 }
