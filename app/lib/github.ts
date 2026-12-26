@@ -1,4 +1,5 @@
 const CONTRIBUTIONS_URL = 'https://github.com/users/jaaydenh/contributions';
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface ContributionDay {
   date: string;
@@ -38,6 +39,10 @@ function getAttribute(tag: string, name: string) {
   return tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
 }
 
+function toISODate(time: number) {
+  return new Date(time).toISOString().slice(0, 10);
+}
+
 function parseCount(text: string) {
   if (/^\s*No contributions/.test(text)) return 0;
   const count = text.match(/^\s*([\d,]+)\s+contributions?\b/)?.[1];
@@ -62,11 +67,16 @@ export function parseCalendar(html: string): ContributionCalendar {
     .map(([tag]) => {
       const date = getAttribute(tag, 'data-date') ?? '';
       const count = counts.get(getAttribute(tag, 'id') ?? '');
-      const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
-      if (count == null || Number.isNaN(weekday)) {
+      const time = Date.parse(`${date}T00:00:00Z`);
+      // Date.parse can roll impossible dates over, such as Feb 30 to Mar 2.
+      if (count == null || Number.isNaN(time) || toISODate(time) !== date) {
         throw new Error(`Could not read the contributions for "${date}"`);
       }
-      return { date, weekday, contributionCount: count };
+      return {
+        date,
+        weekday: new Date(time).getUTCDay(),
+        contributionCount: count,
+      };
     })
     .sort((a, b) => a.date.localeCompare(b.date));
 
@@ -75,6 +85,15 @@ export function parseCalendar(html: string): ContributionCalendar {
       `Expected a year of contributions, got ${days.length} days`,
     );
   }
+
+  days.slice(1).forEach(({ date }, index) => {
+    const previous = days[index].date;
+    if (toISODate(Date.parse(`${previous}T00:00:00Z`) + DAY_MS) !== date) {
+      throw new Error(
+        `Expected consecutive days, got ${previous} then ${date}`,
+      );
+    }
+  });
 
   const totalContributions = days.reduce(
     (sum, day) => sum + day.contributionCount,
