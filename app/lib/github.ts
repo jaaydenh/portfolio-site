@@ -1,23 +1,5 @@
-const GITHUB_LOGIN = 'jaaydenh';
-
-const QUERY = `
-  query ($login: String!) {
-    user(login: $login) {
-      contributionsCollection {
-        contributionCalendar {
-          totalContributions
-          weeks {
-            contributionDays {
-              date
-              weekday
-              contributionCount
-            }
-          }
-        }
-      }
-    }
-  }
-`;
+const CONTRIBUTIONS_URL = 'https://github.com/users/jaaydenh/contributions';
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface ContributionDay {
   date: string;
@@ -33,40 +15,106 @@ export interface ContributionCalendar {
 /**
  * Fetches the last year of contributions, refreshed at most once an hour.
  * Returns null when unavailable so the page still renders without the graph.
+ *
+ * This reads the public profile calendar rather than GitHub's GraphQL API,
+ * which returned no private contributions for a token with read:user and
+ * read:org. The profile includes them as anonymous daily counts.
  */
 export async function getContributions(): Promise<ContributionCalendar | null> {
-  // GitHub's GraphQL API rejects unauthenticated requests.
-  const token = process.env.GITHUB_TOKEN;
-  if (!token) {
-    console.warn('GITHUB_TOKEN is not set; hiding the contribution graph.');
-    return null;
-  }
-
   try {
-    const response = await fetch('https://api.github.com/graphql', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        query: QUERY,
-        variables: { login: GITHUB_LOGIN },
-      }),
+    const response = await fetch(CONTRIBUTIONS_URL, {
       next: { revalidate: 3600 },
     });
     if (!response.ok) {
       throw new Error(`GitHub responded with ${response.status}`);
     }
-
-    const { data, errors } = await response.json();
-    const calendar = data?.user?.contributionsCollection?.contributionCalendar;
-    if (!calendar) {
-      throw new Error(errors?.[0]?.message ?? 'No contribution data returned');
-    }
-    return calendar;
+    return parseCalendar(await response.text());
   } catch (error) {
     console.error('Could not load GitHub contributions:', error);
     return null;
   }
+}
+
+function getAttribute(tag: string, name: string) {
+  return tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
+}
+
+function toISODate(time: number) {
+  return new Date(time).toISOString().slice(0, 10);
+}
+
+function parseCount(text: string) {
+  if (/^\s*No contributions/.test(text)) return 0;
+  const count = text.match(/^\s*([\d,]+)\s+contributions?\b/)?.[1];
+  return count ? Number(count.replace(/,/g, '')) : null;
+}
+
+/**
+ * The page isn't a documented API, so this throws on anything unexpected
+ * instead of letting the graph show wrong numbers.
+ */
+export function parseCalendar(html: string): ContributionCalendar {
+  // Each day is a <td> whose count is in a separate <tool-tip for="{td id}">.
+  const counts = new Map<string, number | null>();
+  Array.from(html.matchAll(/(<tool-tip\s[^>]*>)([^<]*)<\/tool-tip>/g)).forEach(
+    ([, tag, text]) => {
+      const id = getAttribute(tag, 'for');
+      if (id) counts.set(id, parseCount(text));
+    },
+  );
+
+  const days = Array.from(html.matchAll(/<td\s[^>]*data-date=[^>]*>/g))
+    .map(([tag]) => {
+      const date = getAttribute(tag, 'data-date') ?? '';
+      const count = counts.get(getAttribute(tag, 'id') ?? '');
+      const time = Date.parse(`${date}T00:00:00Z`);
+      // Date.parse can roll impossible dates over, such as Feb 30 to Mar 2.
+      if (count == null || Number.isNaN(time) || toISODate(time) !== date) {
+        throw new Error(`Could not read the contributions for "${date}"`);
+      }
+      return {
+        date,
+        weekday: new Date(time).getUTCDay(),
+        contributionCount: count,
+      };
+    })
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  if (days.length < 364) {
+    throw new Error(
+      `Expected a year of contributions, got ${days.length} days`,
+    );
+  }
+
+  days.slice(1).forEach(({ date }, index) => {
+    const previous = days[index].date;
+    if (toISODate(Date.parse(`${previous}T00:00:00Z`) + DAY_MS) !== date) {
+      throw new Error(
+        `Expected consecutive days, got ${previous} then ${date}`,
+      );
+    }
+  });
+
+  const totalContributions = days.reduce(
+    (sum, day) => sum + day.contributionCount,
+    0,
+  );
+  const statedTotal = parseCount(
+    html.match(/[\d,]+\s+contributions?\s+in the last year/)?.[0] ?? '',
+  );
+  if (statedTotal !== totalContributions) {
+    throw new Error(
+      `Days add up to ${totalContributions}, but GitHub says ${statedTotal}`,
+    );
+  }
+
+  const weeks: ContributionCalendar['weeks'] = [];
+  days.forEach((day) => {
+    if (day.weekday === 0 || weeks.length === 0) {
+      weeks.push({ contributionDays: [] });
+    }
+    weeks[weeks.length - 1].contributionDays.push(day);
+  });
+
+  return { totalContributions, weeks };
 }
