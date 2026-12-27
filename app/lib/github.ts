@@ -1,3 +1,5 @@
+import { PHASE_PRODUCTION_BUILD } from 'next/constants';
+
 const CONTRIBUTIONS_URL = 'https://github.com/users/jaaydenh/contributions';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -14,7 +16,10 @@ export interface ContributionCalendar {
 
 /**
  * Fetches the last year of contributions, refreshed at most once an hour.
- * Returns null when unavailable so the page still renders without the graph.
+ *
+ * If a refresh fails on the live site, this throws, which makes Next.js keep
+ * serving the last good page and retry soon after. Builds and local development
+ * have no earlier page to keep, so there it returns null to hide the graph.
  *
  * This reads the public profile calendar rather than GitHub's GraphQL API,
  * which returned no private contributions for a token with read:user and
@@ -30,6 +35,11 @@ export async function getContributions(): Promise<ContributionCalendar | null> {
     }
     return parseCalendar(await response.text());
   } catch (error) {
+    const isRefresh =
+      process.env.NODE_ENV === 'production' &&
+      process.env.NEXT_PHASE !== PHASE_PRODUCTION_BUILD;
+    if (isRefresh) throw error;
+
     console.error('Could not load GitHub contributions:', error);
     return null;
   }
