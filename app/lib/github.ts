@@ -95,18 +95,14 @@ export function parseCalendar(html: string): ContributionCalendar {
     }
   });
 
-  const totalContributions = days.reduce(
-    (sum, day) => sum + day.contributionCount,
-    0,
-  );
+  // Prefer GitHub's own total, so the page matches the profile. It can be
+  // higher than the sum of the days: on Sundays the calendar drops its oldest
+  // week, but the total still includes it.
   const statedTotal = parseCount(
     html.match(/[\d,]+\s+contributions?\s+in the last year/)?.[0] ?? '',
   );
-  if (statedTotal !== totalContributions) {
-    throw new Error(
-      `Days add up to ${totalContributions}, but GitHub says ${statedTotal}`,
-    );
-  }
+  const totalContributions =
+    statedTotal ?? days.reduce((sum, day) => sum + day.contributionCount, 0);
 
   const weeks: ContributionCalendar['weeks'] = [];
   days.forEach((day) => {
