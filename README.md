@@ -4,7 +4,10 @@ Built using React, Next.js and Typescript.
 
 ### GitHub contribution graph
 
-The graph reads the daily counts on the public GitHub profile and refreshes hourly.
-It needs no token. Private work is included only while "Include private
-contributions on my profile" is turned on in GitHub. The page it reads isn't an
-official API, so if its format changes, the section is hidden.
+The résumé page and generated PDF refresh on demand once an hour. Both use
+daily counts from the public GitHub profile. No token is required. GitHub
+includes private activity only when "Include private contributions on my
+profile" is enabled.
+
+If the profile calendar is unavailable, both formats can display the dated
+snapshot in `app/resume/calendar.json`.

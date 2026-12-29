@@ -1,0 +1,125 @@
+.project-story {
+  --accent: #963216;
+  container-type: inline-size;
+  color: #2f2118;
+}
+.project-story header,
+.project-story .credit {
+  display: flex;
+  align-items: baseline;
+  gap: 1em;
+  justify-content: space-between;
+}
+.project-story header,
+.project-story .credit span,
+.project-story .materials {
+  font: 550 clamp(11px, 3.2cqw, 13px) / 1.5 var(--mono);
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.project-story header {
+  border-bottom: 3px double #996f4791;
+  padding-bottom: 10px;
+}
+.project-story h3 {
+  font: 400 clamp(46px, 16cqw, 88px) / 1 var(--serif);
+  letter-spacing: -0.04em;
+  margin: 0.35em 0 0.26em;
+}
+.project-story p {
+  font-size: clamp(15px, 4cqw, 19px);
+  line-height: 1.45;
+  letter-spacing: -0.016em;
+}
+.project-story .purpose {
+  font-size: clamp(17px, 4.8cqw, 22px);
+  letter-spacing: -0.024em;
+  line-height: 1.38;
+}
+.project-story .credit {
+  justify-content: start;
+  border-block: 1px solid #996f4761;
+  margin: 1.35em 0 1.05em;
+  padding: 0.65em 0;
+  letter-spacing: -0.015em;
+  font-size: clamp(15px, 4.25cqw, 19px);
+}
+.project-story .credit span {
+  flex-shrink: 0;
+}
+.project-story strong,
+.project-story b {
+  font-weight: 660;
+}
+.contributions p + p {
+  margin-top: 0.8em;
+}
+.contributions b::after {
+  content: ' ·';
+  color: var(--accent);
+}
+.contributions b {
+  margin-right: 0.12em;
+}
+.project-story .materials {
+  margin: 1.6em 0;
+  padding-top: 1.2em;
+  letter-spacing: 0.005em;
+  border-top: 1px solid #996f4761;
+  text-transform: none;
+  color: #604935;
+  line-height: 1.65;
+}
+.evidence {
+  display: flex;
+  gap: 0.65em 1.3em;
+  flex-wrap: wrap;
+}
+.evidence a,
+.worked-example > a {
+  font-size: clamp(14px, 4cqw, 17px);
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.23em;
+}
+.evidence a:hover {
+  color: #482011;
+}
+.wrap .project-story {
+  color: var(--ink);
+  --accent: var(--blue);
+}
+.wrap .project:not([hidden]) {
+  grid-template-columns: 42fr 52fr;
+  gap: 6%;
+}
+.worked-example h3 {
+  font-weight: 620;
+  font-size: clamp(21px, 2.25cqw, 34px);
+  letter-spacing: -0.04em;
+  margin-bottom: 0.35em;
+}
+.worked-example > p {
+  margin-bottom: 1.3em;
+}
+.worked-example > a {
+  color: var(--blue);
+  display: inline-block;
+  margin-top: 20px;
+}
+@media (max-width: 760px) {
+  .wrap .project:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    gap: 36px;
+  }
+  .worked-example,
+  .wrap .project-story {
+    width: 100%;
+  }
+  .worked-example {
+    position: static;
+  }
+}

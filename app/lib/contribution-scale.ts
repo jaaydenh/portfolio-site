@@ -1,8 +1,6 @@
-import type { ContributionCalendar } from './github';
-
 export const MAX_RADIUS = 5.5;
 const MIN_RADIUS = 1.5;
-const SHADES = ['#15803d', '#16a34a', '#4ade80', '#bbf7d0'];
+export const SHADES = ['#438954', '#137c49', '#0e693e', '#0a432e'];
 
 export interface Scale {
   max: number;
@@ -10,12 +8,8 @@ export interface Scale {
   quartiles: number[];
 }
 
-export function getScale(weeks: ContributionCalendar['weeks']): Scale {
-  const counts = weeks
-    .flatMap((week) => week.contributionDays)
-    .map((day) => day.contributionCount)
-    .filter((count) => count > 0)
-    .sort((a, b) => a - b);
+export function getScale(dailyCounts: number[]): Scale {
+  const counts = dailyCounts.filter((count) => count > 0).sort((a, b) => a - b);
 
   return {
     max: counts[counts.length - 1] ?? 0,
@@ -28,6 +22,7 @@ export function getScale(weeks: ContributionCalendar['weeks']): Scale {
 
 // Area, not radius, is proportional to the count.
 export function getRadius(count: number, { max }: Scale) {
+  if (count === 0) return 0;
   return Math.max(MIN_RADIUS, Math.sqrt(count / max) * MAX_RADIUS);
 }
 
