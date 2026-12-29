@@ -23,7 +23,9 @@ export interface ContributionCalendar {
 export async function getContributions(): Promise<ContributionCalendar | null> {
   try {
     const response = await fetch(CONTRIBUTIONS_URL, {
+      headers: { 'Accept-Language': 'en-US' },
       next: { revalidate: 3600 },
+      signal: AbortSignal.timeout(4000),
     });
     if (!response.ok) {
       throw new Error(`GitHub responded with ${response.status}`);
